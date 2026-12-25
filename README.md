@@ -4,9 +4,17 @@ Face Reader uses your camera to estimate which of eight facial expression patter
 
 [Open Face Reader](https://lstehlik2809.github.io/face-emotion-reader/)
 
+## Try it without a camera
+
+Select **Demo without camera** to explore 20 seconds of simulated scores. Pause, drag the slider or select **View results** to see the whole example and download `face-reader_demo.csv`. The two-second gap shows what happens when the tracker loses sight of a face. The demo never requests camera access or downloads the tracking and expression models.
+
+The app starts in light mode, even on a device set to dark mode. Use the moon or sun button to switch. The browser remembers your choice when local storage is available.
+
 ## Camera and data
 
 Allow camera access after selecting **Start camera**. Models and browser libraries download when you start the camera for the first time. Video frames are processed in your browser. Recordings contain scores and timestamps.
+
+Use the camera only to explore your own expressions. Lighting and camera angle can change the scores. Please don’t use Face Reader to assess colleagues, employees or job candidates.
 
 ## Smoothing and background use
 

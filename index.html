@@ -4,17 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Face Reader</title>
+<script>
+  try {
+    if (localStorage.getItem("facereader.theme") === "dark") document.documentElement.dataset.theme = "dark";
+  } catch {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #E6ECE8;
-  --surface: #F6F9F7;
+  --bg: #F0F5F3;
+  --surface: #FFFFFF;
   --ink: #1D2A2F;
-  --muted: #5E6C70;
+  --muted: #516669;
   --line: #C9D3CE;
   --viewfinder: #172321;
+  --preview: #DCEFE9;
+  --accent: #096958;
   --viewfinder-line: #A0B4A8;
   --happy: #E9A21F;
   --sad: #3F67B5;
@@ -29,15 +36,8 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #141C1F; --surface: #1D272B; --ink: #E4ECE8; --muted: #9AA8AC; --line: #2E3B40;
-    --happy: #F5B63D; --sad: #6F95E0; --angry: #F06A80; --surprised: #B08BEA; --fearful: #4CC2B5; --disgusted: #A0BF4E; --neutral: #A7B2B5;
-    --contempt: #DC9470;
-    color-scheme: dark;
-  }
-}
 :root[data-theme="dark"] {
+  --preview: #142D2A; --accent: #8AE1C8;
   --bg: #141C1F; --surface: #1D272B; --ink: #E4ECE8; --muted: #9AA8AC; --line: #2E3B40;
   --happy: #F5B63D; --sad: #6F95E0; --angry: #F06A80; --surprised: #B08BEA; --fearful: #4CC2B5; --disgusted: #A0BF4E; --neutral: #A7B2B5;
   --contempt: #DC9470;
@@ -81,8 +81,14 @@ h1 {
   letter-spacing: -0.04em;
   margin: 0;
 }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+#themeBtn { display: grid; place-items: center; padding: 0; width: 44px; flex-shrink: 0; }
+:root[data-theme="dark"] #moon, :root:not([data-theme="dark"]) #sun { display: none; }
+@media (max-width: 420px) {
+  header { gap: 6px; flex-wrap: wrap; }
+  .header-actions { margin-left: auto; }
+}
 .status {
-  max-width: 48%;
   padding: 5px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -113,6 +119,9 @@ h1 {
   overflow: hidden;
   background: var(--viewfinder);
 }
+.stage:not(.is-live) { background: var(--preview); }
+.stage:not(.is-live) video { visibility: hidden; }
+.stage:not(.is-live) .guide { color: var(--accent); }
 .stage.is-live { aspect-ratio: 4 / 3; max-height: max(180px, 40svh); }
 @media (min-width: 880px) {
   .stage.is-live { max-height: 60svh; }
@@ -154,6 +163,33 @@ video, canvas.overlay {
 .intro p { margin: 0; color: var(--muted); max-width: 44ch; font-size: 0.9rem; }
 .intro .lead { color: var(--ink); font-size: 1.35rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; }
 .intro[hidden] { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.actions button { padding-inline: 14px; }
+#demoBtn { color: var(--accent); border-color: var(--accent); }
+#demoBtn svg { vertical-align: -1px; margin-right: 4px; }
+button:enabled:hover { border-color: var(--accent); }
+button.primary:enabled:hover { background: var(--ink); border-color: var(--ink); }
+#loading { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+#elapsed { float: right; color: var(--muted); }
+.steps { display: flex; gap: 5px; margin-top: 6px; }
+.steps span { flex: 1; background: var(--line); height: 5px; border-radius: 3px; }
+.steps .done { background: var(--accent); }
+.steps .current { background: linear-gradient(90deg, var(--accent) 50%, var(--line) 50%); }
+#demoControls { padding: 16px; }
+#demoControls p { margin: 0; }
+#demoCaption { color: var(--muted); font-size: 0.9rem; }
+#demoLabel { font-size: 1.3rem; font-weight: 600; }
+.scrub { display: flex; align-items: center; gap: 12px; }
+#seek { flex: 1; min-width: 0; height: 44px; cursor: pointer; margin: 0; accent-color: var(--accent); }
+#position { font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+#demoPlay { min-width: 84px; }
+#demoExit { margin-left: auto; }
+.stage.is-live #features { display: none; }
+.stage.is-demo { aspect-ratio: 2; }
+.stage.is-demo .guide svg { height: 85%; width: 72%; }
+@media (max-width: 480px) {
+  .actions button { flex: 1 1 auto; font-size: 0.9rem; padding-inline: 10px; }
+}
 
 .guide {
   position: absolute;
@@ -178,9 +214,9 @@ button {
   min-height: 44px;
 }
 button.primary {
-  background: var(--ink);
+  background: var(--accent);
   color: var(--bg);
-  border-color: var(--ink);
+  border-color: var(--accent);
   padding: 10px 18px;
   align-self: flex-start;
 }
@@ -377,10 +413,18 @@ canvas.timeline {
 <main>
   <header>
     <div>
-      <p class="eyebrow">On-device camera</p>
+      <p class="eyebrow" id="source">On-device camera</p>
       <h1>Face Reader</h1>
     </div>
-    <div class="status" id="status" aria-live="polite">Ready</div>
+    <div class="header-actions">
+      <div class="status" id="status" aria-live="polite">Ready</div>
+      <button id="themeBtn" aria-label="Dark mode" aria-pressed="false">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path id="moon" d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/>
+          <g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <div class="workspace">
@@ -392,6 +436,11 @@ canvas.timeline {
           <svg viewBox="0 0 160 104" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M20 32V14h18 M122 14h18v18 M20 72v18h18 M122 90h18V72"/>
             <ellipse cx="80" cy="52" rx="25" ry="35" stroke-dasharray="2 5"/>
+            <g id="features" stroke-width="2.6">
+              <path d="M71 45v3m18-3v3"/>
+              <path id="mouth" d="M70 60Q80 71 90 60"/>
+              <path id="brows" d="M66 38q5-3 10 0m8 0q5-3 10 0"/>
+            </g>
           </svg>
         </div>
         <div class="verdict" id="verdict" hidden>
@@ -402,8 +451,29 @@ canvas.timeline {
       </div>
       <div class="intro" id="intro">
         <p class="lead">See your facial expressions change on camera.</p>
-        <p>Your video stays on this device. The first start downloads the face models and browser runtime.</p>
-        <button class="primary" id="startBtn">Start camera</button>
+        <p>Your video stays on this device. The first camera session downloads the models and tools for face tracking.</p>
+        <div class="actions">
+          <button class="primary" id="startBtn">Start camera</button>
+          <button id="demoBtn"><svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><path fill="currentColor" d="M1 0L12 6.5 1 13Z"/></svg>Demo without camera</button>
+        </div>
+        <div id="loading" hidden>
+          <span id="elapsed"></span><span id="loadStep" role="status"></span>
+          <div class="steps" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <p>For your own curiosity only. Please don’t use this to assess colleagues, employees or job candidates.</p>
+      </div>
+      <div id="demoControls" hidden>
+        <p id="demoLabel"></p>
+        <p id="demoCaption">Simulated scores. Drag the slider to explore the recording.</p>
+        <div class="scrub">
+          <input type="range" id="seek" aria-label="Demo position" min="0" step="1" value="0">
+          <span id="position"></span>
+        </div>
+        <div class="actions">
+          <button id="demoPlay">Pause</button>
+          <button class="primary" id="demoResults">View results</button>
+          <button id="demoExit">Exit demo</button>
+        </div>
       </div>
       <div class="controls" id="controls" hidden>
         <button id="recBtn" aria-pressed="false">Start recording</button>
@@ -426,7 +496,7 @@ canvas.timeline {
     <div>
       <section class="readings" aria-labelledby="scoresTitle">
         <h2 id="scoresTitle">Live expression scores</h2>
-        <p class="score-note">Scores describe visible expressions. How you feel may differ.</p>
+        <p class="score-note">Scores describe visible expressions. They can’t reliably tell how you feel. Camera angle and lighting can change them.</p>
         <p class="score-note" id="neutralCue" hidden></p>
         <div id="readout"></div>
         <div class="timeline-wrap">
@@ -448,9 +518,10 @@ canvas.timeline {
     </div>
   </div>
 
-  <section class="results" id="results" hidden aria-labelledby="resTitle">
+  <section class="results" id="results" hidden aria-labelledby="resTitle" tabindex="-1">
     <div class="res-head"><h2 id="resTitle">Recording</h2><button id="closeResBtn" aria-label="Close recording results">Close</button></div>
     <p class="res-summary" id="resSummary"></p>
+    <p class="res-note">These scores describe facial expressions. They can’t reliably tell how someone feels.</p>
     <h3>Each expression over time</h3>
     <div class="res-chart" id="resChart"></div>
     <p class="res-note" id="resNote"></p>
@@ -568,9 +639,20 @@ import {
   }
   refreshTaughtUI();
   updateCaptureAvailability();
-  if (window.matchMedia) {
-    try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawCharts); } catch (_) {}
+  const themeBtn = $("themeBtn");
+  function syncThemeButton() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    themeBtn.setAttribute("aria-pressed", String(dark));
+    themeBtn.title = dark ? "Switch to light mode" : "Switch to dark mode";
   }
+  syncThemeButton();
+  themeBtn.addEventListener("click", () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("facereader.theme", root.dataset.theme); } catch {}
+    syncThemeButton();
+    redrawCharts();
+  });
 
   resetBtn.addEventListener("click", () => {
     if (capture || resetBtn.disabled) return;
@@ -623,9 +705,16 @@ import {
   }
 
   // ---------- Model loading ----------
+  function loadStep(step, label) {
+    $("loadStep").textContent = step + " of 3 · " + label;
+    document.querySelectorAll(".steps span").forEach((el, i) => {
+      el.className = i + 1 < step ? "done" : i + 1 === step ? "current" : "";
+    });
+  }
+
   async function loadModels() {
     if (!expressionModel) {
-      setStatus("Loading expression model…");
+      loadStep(2, "Loading expression model…");
       try {
         ort = await import(ORT_BASE + "ort.wasm.min.mjs");
         ort.env.wasm.numThreads = 1;
@@ -636,7 +725,7 @@ import {
       }
     }
     if (!landmarker) {
-      setStatus("Loading face tracker…");
+      loadStep(3, "Loading face tracker…");
       try {
         const vision = await import(MP_BASE + "/vision_bundle.mjs");
         const files = await vision.FilesetResolver.forVisionTasks(MP_BASE + "/wasm");
@@ -725,9 +814,16 @@ import {
 
   startBtn.addEventListener("click", async () => {
     clearError();
-    startBtn.disabled = true;
+    startBtn.disabled = $("demoBtn").disabled = true;
+    $("loading").hidden = false;
+    const started = performance.now();
+    $("elapsed").textContent = "0 s";
+    const timer = setInterval(() => {
+      $("elapsed").textContent = Math.floor((performance.now() - started) / 1000) + " s";
+    }, 1000);
     try {
-      setStatus("Starting camera…");
+      setStatus("Starting");
+      loadStep(1, "Opening camera…");
       await startCamera(facing);
       await loadModels();
       showCameraControls(true);
@@ -740,6 +836,10 @@ import {
       showCameraControls(false);
       setStatus("Stopped");
       showError(cameraErrorMessage(err));
+    } finally {
+      clearInterval(timer);
+      $("loading").hidden = true;
+      $("demoBtn").disabled = false;
     }
   });
 
@@ -1143,6 +1243,12 @@ import {
     wordEl.textContent = labelOf(topKey);
     subEl.textContent = Math.round(topVal * 100) + "% expression score";
 
+    updateScores(display, topKey);
+    pushHistory(topKey, topVal);
+    drawTimeline();
+  }
+
+  function updateScores(display, topKey) {
     KEYS.forEach(k => {
       const v = display[k];
       rows[k].fill.style.width = (v * 100).toFixed(1) + "%";
@@ -1150,8 +1256,6 @@ import {
       rows[k].row.classList.toggle("top", k === topKey);
     });
 
-    pushHistory(topKey, topVal);
-    drawTimeline();
   }
 
   let lastPush = 0;
@@ -1170,22 +1274,128 @@ import {
     const ctx = tl.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
-    const now = Date.now();
-    for (let i = 0; i < history.length; i++) {
-      const hh = history[i];
-      const next = history[i + 1] ? history[i + 1].t : now;
-      const x0 = cw - ((now - hh.t) / HISTORY_MS) * cw;
-      const x1 = cw - ((now - next) / HISTORY_MS) * cw;
+    const points = demo ? demo.points : history;
+    const span = demo ? points.length * WINDOW_MS : HISTORY_MS;
+    const now = demo ? span : Date.now();
+    for (let i = 0; i < points.length; i++) {
+      const hh = points[i];
+      const next = points[i + 1] ? points[i + 1].t : now;
+      const x0 = cw - ((now - hh.t) / span) * cw;
+      const x1 = cw - ((now - next) / span) * cw;
       if (!hh.key) continue;
       ctx.fillStyle = colorOf(hh.key);
       const barH = Math.max(4, hh.conf * (ch - 8));
       ctx.fillRect(x0, ch - 4 - barH, Math.max(1, x1 - x0 + 0.5), barH);
+    }
+    if (demo) {
+      ctx.fillStyle = cssVar("--ink");
+      ctx.fillRect((cw - 2) * demo.index / (points.length - 1), 0, 2, ch);
     }
   }
 
   // ---------- Recording ----------
   // Frames are averaged into 0.2-second windows. A window with no face is stored as null.
   const WINDOW_MS = 200;
+  // Synthetic 20-second example. Keep it separate from camera history and recordings.
+  let demo = null;
+  const seek = $("seek"), demoPlay = $("demoPlay");
+  function makeDemo() {
+    const samples = [], points = [];
+    for (let ms = 0; ms < 20000; ms += WINDOW_MS) {
+      const t = ms / 1000;
+      const peak = (center, width) => Math.exp(-(((t - center) / width) ** 2));
+      const happy = 0.06 + 0.78 * peak(2, 1.9) + 0.82 * peak(18, 1.8);
+      const surprised = 0.02 + 0.76 * peak(8, 1.3);
+      const sad = 0.02 + 0.12 * peak(14, 1.2);
+      const p = t >= 10 && t < 12 ? null : {
+        happy, surprised, sad, angry: 0.02, fearful: 0.02, disgusted: 0.01, contempt: 0.01,
+        neutral: 0.94 - happy - surprised - sad
+      };
+      const key = p && topOf(p);
+      samples.push({ t, p });
+      points.push({ t: ms, key, conf: p ? p[key] : 0 });
+    }
+    return { demo: true, samples, points, index: 0, timer: null };
+  }
+
+  function renderDemo(index) {
+    demo.index = index;
+    const { p, t } = demo.samples[index];
+    const { key, conf } = demo.points[index];
+    seek.value = index;
+    const time = index === demo.samples.length - 1 ? 20 : Math.floor(t);
+    $("position").textContent = fmtTime(time) + " / 0:20";
+    seek.setAttribute("aria-valuetext", time + " seconds, " + (key ? labelOf(key) : "no face"));
+    $("features").style.display = p ? "" : "none";
+    if (p) {
+      updateScores(p, key);
+      $("demoLabel").textContent = labelOf(key) + " · " + Math.round(conf * 100) + "%";
+      $("mouth").setAttribute("d", key === "surprised" ? "M75 63a5 7 0 1 0 10 0a5 7 0 1 0-10 0" : "M70 60Q80 " + (60 + 16 * Math.max(0, p.happy - 0.28)) + " 90 60");
+      $("brows").setAttribute("transform", "translate(0 " + (-6 * p.surprised) + ")");
+    } else {
+      clearReadings();
+      $("demoLabel").textContent = "No face detected";
+    }
+    drawTimeline();
+  }
+
+  function pauseDemo() {
+    clearInterval(demo.timer);
+    demo.timer = null;
+    demoPlay.textContent = demo.index === demo.samples.length - 1 ? "Replay" : "Play";
+  }
+
+  function playDemo() {
+    if (demo.index === demo.samples.length - 1) renderDemo(0);
+    demoPlay.textContent = "Pause";
+    demo.timer = setInterval(() => {
+      renderDemo(demo.index + 1);
+      if (demo.index === demo.samples.length - 1) pauseDemo();
+    }, WINDOW_MS);
+  }
+
+  function setDemo(active) {
+    if (demo) pauseDemo();
+    demo = active ? makeDemo() : null;
+    clearError();
+    $("results").hidden = true;
+    $("intro").hidden = $("personalize").hidden = active;
+    $("demoControls").hidden = !active;
+    stage.classList.toggle("is-demo", active);
+    setStatus(active ? "Demo" : "Ready");
+    $("source").textContent = active ? "Camera off" : "On-device camera";
+    $("scoresTitle").textContent = active ? "Demo expression scores" : "Live expression scores";
+    $("timelineTitle").textContent = active ? "Demo timeline" : "Last 60 seconds";
+    const axis = document.querySelector(".timeline-axis");
+    axis.firstElementChild.textContent = active ? "0:00" : "−60 s";
+    axis.lastElementChild.textContent = active ? "0:20" : "Now";
+    if (active) {
+      seek.max = demo.samples.length - 1;
+      renderDemo(0);
+      playDemo();
+      demoPlay.focus();
+    } else {
+      $("features").style.display = "";
+      $("mouth").setAttribute("d", "M70 60Q80 71 90 60");
+      $("brows").removeAttribute("transform");
+      clearReadings();
+      drawTimeline();
+      $("demoBtn").focus();
+    }
+  }
+  $("demoBtn").addEventListener("click", () => setDemo(true));
+  $("demoExit").addEventListener("click", () => setDemo(false));
+  demoPlay.addEventListener("click", () => demo.timer ? pauseDemo() : playDemo());
+  seek.addEventListener("input", () => {
+    renderDemo(seek.valueAsNumber);
+    pauseDemo();
+  });
+  $("demoResults").addEventListener("click", () => {
+    pauseDemo();
+    showResults(demo);
+    $("results").focus({ preventScroll: true });
+  });
+
   let recording = null;   // { startWall, startPerf, samples: [{t, p|null}], acc, accN, accEmpty, winStart, timer }
   let lastRecording = null;
 
@@ -1332,8 +1542,8 @@ import {
     const top = order[0];
     const topShare = counts[top] / withFace.length;
 
-    $("resTitle").textContent = "Recording, " + fmtDuration(duration);
-    let summary = labelOf(top) + " was the top expression " + Math.round(topShare * 100) + "% of the time your face was visible";
+    $("resTitle").textContent = (rec.demo ? "Demo, " : "Recording, ") + fmtDuration(duration);
+    let summary = (rec.demo ? "In this simulated recording, " : "") + labelOf(top) + " was the top expression " + Math.round(topShare * 100) + "% of the time " + (rec.demo ? "a" : "your") + " face was visible";
     const second = order[1];
     if (counts[second] > 0) summary += ", followed by " + labelOf(second).toLowerCase() + " (" + Math.round(counts[second] / withFace.length * 100) + "%)";
     summary += ".";
@@ -1361,7 +1571,7 @@ import {
 
   function drawResultChart(rec, duration) {
     const host = $("resChart");
-    const W = Math.max(280, host.clientWidth || 340);
+    const W = host.clientWidth || 340;
     const { bins, binSec } = binSamples(rec.samples, duration, Math.min(240, Math.floor(W / 1.5)));
     const left = 84, right = 8, panelH = 40, gap = 10, top = 4;
     const plotW = W - left - right;
@@ -1416,7 +1626,7 @@ import {
     for (let t = 0; t <= duration + 0.001; t += step) {
       const xx = x(t);
       svg += '<line x1="' + xx + '" x2="' + xx + '" y1="' + (axisY - 4) + '" y2="' + axisY + '" class="base"/>';
-      svg += '<text x="' + xx + '" y="' + (axisY + 13) + '" class="tick" text-anchor="' + (t === 0 ? "start" : "middle") + '">' + fmtTime(t) + '</text>';
+      svg += '<text x="' + xx + '" y="' + (axisY + 13) + '" class="tick" text-anchor="' + (t === 0 ? "start" : xx > W - 20 ? "end" : "middle") + '">' + fmtTime(t) + '</text>';
     }
     const H = axisY + 20;
     const binNote = "Each point averages " + (binSec < 10 ? binSec.toFixed(1) : Math.round(binSec)) + " s.";
@@ -1432,27 +1642,34 @@ import {
   }
 
   $("csvBtn").addEventListener("click", () => {
-    if (!lastRecording) return;
+    const rec = demo || lastRecording;
+    if (!rec) return;
     const lines = ["seconds,face_detected," + KEYS.join(",") + ",top"];
-    lastRecording.samples.forEach(s => {
+    rec.samples.forEach(s => {
       if (s.p) lines.push(s.t.toFixed(1) + ",1," + KEYS.map(k => s.p[k].toFixed(4)).join(",") + "," + topOf(s.p));
       else lines.push(s.t.toFixed(1) + ",0," + KEYS.map(() => "").join(",") + ",");
     });
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
-    const d = lastRecording.startWall;
-    const stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "_" + String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
     a.href = URL.createObjectURL(blob);
-    a.download = "face-reader_" + stamp + ".csv";
+    a.download = "face-reader_demo.csv";
+    if (!rec.demo) {
+      const d = rec.startWall;
+      const stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "_" + String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+      a.download = "face-reader_" + stamp + ".csv";
+    }
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
 
-  $("closeResBtn").addEventListener("click", () => { $("results").hidden = true; });
+  $("closeResBtn").addEventListener("click", () => {
+    $("results").hidden = true;
+    if (demo) $("demoResults").focus();
+  });
 
   function redrawCharts() {
     drawTimeline();
-    if (lastRecording && !$("results").hidden) showResults(lastRecording, false);
+    if ((demo || lastRecording) && !$("results").hidden) showResults(demo || lastRecording, false);
   }
 
   let resizeT = null;
@@ -1463,6 +1680,7 @@ import {
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      if (demo) pauseDemo();
       endTeach("Teaching canceled when you left this tab. Return to the tab to try again.");
       pauseIfHidden();
     }
